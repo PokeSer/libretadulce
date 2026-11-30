@@ -69,19 +69,35 @@ class _CalculatorPageState extends State<CalculatorPage>
   bool _settingsLoaded = false;
 
   static const _prefsLastMealTypeKey = 'last_meal_type';
+  static const _prefsLastMealTypeAtKey = 'last_meal_type_at';
+
+  /// How long a chosen meal type is remembered. Long enough to survive
+  /// closing and reopening the app during the same meal, short enough that
+  /// last night's "Cena" (and its ratio) is never applied to breakfast.
+  static const _lastMealTypeTtl = Duration(hours: 2);
 
   Future<void> _loadLastMealType() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_prefsLastMealTypeKey);
-    if (raw != null && mounted) {
-      final mealType = MealType.fromString(raw);
-      setState(() => _selectedMealType = mealType);
+    final savedAtMs = prefs.getInt(_prefsLastMealTypeAtKey);
+    // Entries without a timestamp (older app versions) are treated as stale.
+    if (raw == null || savedAtMs == null) return;
+    final age = DateTime.now()
+        .difference(DateTime.fromMillisecondsSinceEpoch(savedAtMs));
+    if (age.isNegative || age > _lastMealTypeTtl) return;
+    // Don't override a type the user picked while prefs were loading.
+    if (mounted && _selectedMealType == null) {
+      setState(() => _selectedMealType = MealType.fromString(raw));
     }
   }
 
   Future<void> _saveLastMealType(MealType type) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefsLastMealTypeKey, type.rawValue);
+    await prefs.setInt(
+      _prefsLastMealTypeAtKey,
+      DateTime.now().millisecondsSinceEpoch,
+    );
   }
 
   void _calculateMacros() {
