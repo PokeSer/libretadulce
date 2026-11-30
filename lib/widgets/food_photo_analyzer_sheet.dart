@@ -7,6 +7,7 @@ import '../core/theme/app_dimens.dart';
 import '../core/utils/ai_error_localizer.dart';
 import '../l10n/app_localizations.dart';
 import '../models/insulin_settings.dart';
+import '../models/meal_type.dart';
 import '../pages/settings_page.dart';
 import '../services/calculation_service.dart';
 import '../services/food_photo_analyzer_service.dart';
@@ -45,7 +46,11 @@ class FoodPhotoAnalyzerSheet extends StatefulWidget {
   /// instead of popping the sheet, allowing the user to add multiple foods.
   final OnAddFoodToPlate? onAddToPlate;
 
-  const FoodPhotoAnalyzerSheet({super.key, this.onAddToPlate});
+  /// Meal type selected in the calculator, so the estimate uses the same
+  /// ratio as the calculator's bolus.
+  final MealType? mealType;
+
+  const FoodPhotoAnalyzerSheet({super.key, this.onAddToPlate, this.mealType});
 
   @override
   State<FoodPhotoAnalyzerSheet> createState() => _FoodPhotoAnalyzerSheetState();
@@ -627,7 +632,8 @@ class _FoodPhotoAnalyzerSheetState extends State<FoodPhotoAnalyzerSheet> {
             _buildAiNotesCard(analysis.notes, l10n, isDark),
           ],
 
-          if (_insulinSettings != null) ...[
+          if (_insulinSettings != null &&
+              _photoBolus(_insulinSettings!, totalCarbs) != null) ...[
             const SizedBox(height: 16),
             _buildBolusCard(totalCarbs, l10n, isDark),
           ],
@@ -1184,14 +1190,26 @@ class _FoodPhotoAnalyzerSheetState extends State<FoodPhotoAnalyzerSheet> {
     );
   }
 
+  /// Meal-only bolus estimate for the analyzed dish, via the shared
+  /// calculation. Null (card hidden) when it would be unreliable: settings
+  /// flagged as implausible, or meal-specific ratios with no meal type yet.
+  double? _photoBolus(InsulinSettings settings, double totalCarbs) {
+    if (settings.hasImplausibleGlucoseSettings) return null;
+    if (widget.mealType == null && settings.hasMealSpecificRatios) return null;
+    return CalculationService.calculateBolus(
+      settings: settings,
+      totalCarbs: totalCarbs,
+      mealType: widget.mealType,
+    )?.total;
+  }
+
   Widget _buildBolusCard(
     double totalCarbs,
     AppLocalizations l10n,
     bool isDark,
   ) {
     final settings = _insulinSettings!;
-    final bolus = settings.calculateMealBolus(totalCarbs);
-    final rounded = settings.roundBolus(bolus);
+    final rounded = _photoBolus(settings, totalCarbs)!;
 
     return Container(
       padding: const EdgeInsets.all(16),

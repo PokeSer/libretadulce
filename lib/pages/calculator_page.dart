@@ -491,6 +491,7 @@ class _CalculatorPageState extends State<CalculatorPage>
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => FoodPhotoAnalyzerSheet(
+        mealType: _selectedMealType,
         onAddToPlate: (result) {
           final carbs =
               CalculationService.carbsFromGrams(result.carbsPer100g, result.grams);

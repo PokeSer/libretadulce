@@ -38,10 +38,13 @@ class UpdateService {
       if (!isNewer) return null;
 
       final assets = data['assets'] as List<dynamic>? ?? [];
-      final downloadUrl = await _selectBestApkUrl(assets) ??
-          data['html_url'] as String?;
-
-      if (downloadUrl == null || downloadUrl.isEmpty) return null;
+      // Only offer releases that ship an APK. Falling back to the release's
+      // web page made downloadAndInstall fetch HTML and try to install it.
+      final downloadUrl = await _selectBestApkUrl(assets);
+      if (downloadUrl == null || downloadUrl.isEmpty) {
+        debugPrint('Release $latestTag has no APK asset; not offering update');
+        return null;
+      }
 
       final cleanNotes = _cleanReleaseNotes(data['body'] as String? ?? '');
       return UpdateInfo(

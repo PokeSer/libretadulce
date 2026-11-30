@@ -90,9 +90,11 @@ class MealHistoryService {
     });
   }
 
+  /// Re-creates a deleted entry (undo). Uses the original document id and
+  /// keeps every field, including the AI analysis.
   static Future<void> restoreEntry(String uid, MealEntry entry) async {
     await wrapServiceCall('MealHistoryService.restoreEntry', () async {
-      await _history(uid).add({
+      await _history(uid).doc(entry.id).set({
         'timestamp': Timestamp.fromDate(entry.timestamp),
         'mealType': entry.mealType.rawValue,
         'totalCarbs': entry.totalCarbs,
@@ -109,6 +111,9 @@ class MealHistoryService {
         }).toList(),
         'totalBolus': entry.totalBolus,
         'glucose': entry.glucose,
+        if (entry.aiAnalysis != null) 'aiAnalysis': entry.aiAnalysis,
+        if (entry.aiAnalysisDate != null)
+          'aiAnalysisDate': Timestamp.fromDate(entry.aiAnalysisDate!),
       });
     });
   }

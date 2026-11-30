@@ -40,8 +40,25 @@ android {
 
     buildTypes {
         release {
-            signingConfig = releaseSigning ?: signingConfigs.getByName("debug")
+            // Never fall back to the debug key: a debug-signed APK cannot
+            // update an installed release build (signature mismatch), which
+            // breaks the in-app updater. See the check below.
+            if (releaseSigning != null) {
+                signingConfig = releaseSigning
+            }
         }
+    }
+}
+
+// Fail release builds early with a clear message when android/key.properties
+// is missing. Debug builds are unaffected.
+gradle.taskGraph.whenReady {
+    val buildsRelease = allTasks.any { it.name.contains("Release") }
+    if (buildsRelease && !rootProject.file("key.properties").exists()) {
+        throw GradleException(
+            "Release build requires android/key.properties with the release " +
+                "keystore. Refusing to sign a release with the debug key."
+        )
     }
 }
 
