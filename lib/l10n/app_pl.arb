@@ -292,6 +292,8 @@
   "insulinFactorSuffix": "mg/dL na jednostkę",
   "insulinFactorRequired": "Współczynnik korekty jest wymagany",
   "insulinMustBePositive": "Wartość musi być większa od 0",
+  "calcChooseMealTypeForBolus": "Wybierz rodzaj posiłku, aby obliczyć bolus z jego przelicznikiem",
+  "calcSettingsImplausible": "Twój cel lub współczynnik korekty wydają się być w innej jednostce. Sprawdź ustawienia przed użyciem bolusa.",
   "insulinOutOfRange": "Wartość poza zakresem ({min}–{max})",
   "insulinFactorSuffixMmol": "mmol/L na j.",
   "insulinGlucoseTargetTitle": "Docelowa glikemia *",

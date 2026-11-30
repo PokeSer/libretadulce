@@ -564,6 +564,8 @@
   "insulinFactorSuffix": "mg/dL por ud",
   "insulinFactorRequired": "El factor de corrección es obligatorio",
   "insulinMustBePositive": "Debe ser mayor que 0",
+  "calcChooseMealTypeForBolus": "Elige el tipo de comida para calcular el bolo con su ratio",
+  "calcSettingsImplausible": "Tu objetivo o factor de corrección parecen estar en otra unidad. Revisa la configuración antes de usar el bolo.",
   "insulinOutOfRange": "Valor fuera de rango ({min}–{max})",
   "@insulinOutOfRange": {
     "placeholders": {

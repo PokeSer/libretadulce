@@ -540,18 +540,21 @@ class _CalculatorPageState extends State<CalculatorPage>
       try {
         final mealTypeEnum = MealType.fromString(selectedMealType!);
         double? totalBolus, glucoseMgdl;
-        if (_insulinSettings != null) {
-          final mealBolus = _insulinSettings!.calculateMealBolus(_mealTotalCarbs, mealType: mealTypeEnum);
-          final glucText = _glucosaController.text.trim();
-          double correction = 0;
-          if (glucText.isNotEmpty) {
-            final gluc = parseSpanishDecimal(glucText);
-            if (gluc != null) {
-              glucoseMgdl = _insulinSettings!.toStoredGlucoseUnit(gluc);
-              correction = _insulinSettings!.calculateCorrection(gluc);
-            }
+        final settings = _insulinSettings;
+        if (settings != null) {
+          final gluc = _enteredGlucose;
+          if (gluc != null && gluc > 0) {
+            glucoseMgdl = settings.toStoredGlucoseUnit(gluc);
           }
-          totalBolus = _insulinSettings!.roundBolus(mealBolus + correction);
+          // Don't record a dose computed from settings we flag as wrong.
+          if (!settings.hasImplausibleGlucoseSettings) {
+            totalBolus = CalculationService.calculateBolus(
+              settings: settings,
+              totalCarbs: _mealTotalCarbs,
+              mealType: mealTypeEnum,
+              glucose: gluc,
+            )?.total;
+          }
         }
 
         await MealHistoryService.saveEntry(
@@ -626,21 +629,23 @@ class _CalculatorPageState extends State<CalculatorPage>
     }
   }
 
-  double? _calculateMealBolus() {
-    if (_insulinSettings == null || _mealTotalCarbs <= 0) return null;
-    return _insulinSettings!.calculateMealBolus(
-      _mealTotalCarbs,
-      mealType: _selectedMealType,
-    );
+  /// Glucose typed by the user, in their display unit (null if empty/invalid).
+  double? get _enteredGlucose {
+    final text = _glucosaController.text.trim();
+    if (text.isEmpty) return null;
+    return parseSpanishDecimal(text);
   }
 
-  double? _calculateCorrection() {
+  /// Bolus for the current plate and selected meal type. The same function
+  /// is used when saving, so the shown and saved doses always match.
+  BolusBreakdown? _currentBolus() {
     if (_insulinSettings == null) return null;
-    final glucText = _glucosaController.text.trim();
-    if (glucText.isEmpty) return null;
-    final gluc = parseSpanishDecimal(glucText);
-    if (gluc == null) return null;
-    return _insulinSettings!.calculateCorrection(gluc);
+    return CalculationService.calculateBolus(
+      settings: _insulinSettings!,
+      totalCarbs: _mealTotalCarbs,
+      mealType: _selectedMealType,
+      glucose: _enteredGlucose,
+    );
   }
 
   @override
@@ -850,8 +855,8 @@ class _CalculatorPageState extends State<CalculatorPage>
                       totalRations: _mealTotalRaciones,
                       totalFats: _mealTotalFats,
                       totalProteins: _mealTotalProteins,
-                      mealBolus: _calculateMealBolus(),
-                      correctionBolus: _calculateCorrection(),
+                      bolus: _currentBolus(),
+                      mealTypeMissing: _selectedMealType == null,
                       glucoseController: _glucosaController,
                       onGlucoseChanged: (_) => setState(() {}),
                       insulinSettings: _insulinSettings,

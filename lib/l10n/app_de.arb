@@ -292,6 +292,8 @@
   "insulinFactorSuffix": "mg/dL pro Einheit",
   "insulinFactorRequired": "Korrekturfaktor ist erforderlich",
   "insulinMustBePositive": "Muss größer als 0 sein",
+  "calcChooseMealTypeForBolus": "Wähle die Mahlzeit, um den Bolus mit ihrem Faktor zu berechnen",
+  "calcSettingsImplausible": "Dein Zielwert oder Korrekturfaktor scheint in einer anderen Einheit zu sein. Prüfe die Einstellungen, bevor du den Bolus verwendest.",
   "insulinOutOfRange": "Wert außerhalb des Bereichs ({min}–{max})",
   "insulinFactorSuffixMmol": "mmol/L pro E",
   "insulinGlucoseTargetTitle": "Zielglukose *",

@@ -292,6 +292,8 @@
   "insulinFactorSuffix": "mg/dL per unità",
   "insulinFactorRequired": "Il fattore di correzione è obbligatorio",
   "insulinMustBePositive": "Deve essere maggiore di 0",
+  "calcChooseMealTypeForBolus": "Scegli il tipo di pasto per calcolare il bolo con il suo rapporto",
+  "calcSettingsImplausible": "Il tuo obiettivo o fattore di correzione sembrano in un'altra unità. Controlla le impostazioni prima di usare il bolo.",
   "insulinOutOfRange": "Valore fuori intervallo ({min}–{max})",
   "insulinFactorSuffixMmol": "mmol/L per U",
   "insulinGlucoseTargetTitle": "Glicemia target *",

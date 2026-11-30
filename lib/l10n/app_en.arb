@@ -307,6 +307,8 @@
   "insulinFactorSuffix": "mg/dL per unit",
   "insulinFactorRequired": "Correction factor is required",
   "insulinMustBePositive": "Must be greater than 0",
+  "calcChooseMealTypeForBolus": "Choose the meal type to calculate the bolus with its ratio",
+  "calcSettingsImplausible": "Your target or correction factor look like they are in a different unit. Check your settings before using the bolus.",
   "insulinOutOfRange": "Value out of range ({min}–{max})",
   "insulinFactorSuffixMmol": "mmol/L per unit",
   "insulinGlucoseTargetTitle": "Target glucose *",

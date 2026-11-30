@@ -921,6 +921,14 @@ class AppLocalizationsCs extends AppLocalizations {
   String get insulinMustBePositive => 'Hodnota musí být větší než 0';
 
   @override
+  String get calcChooseMealTypeForBolus =>
+      'Vyber typ jídla pro výpočet bolusu s jeho poměrem';
+
+  @override
+  String get calcSettingsImplausible =>
+      'Cílová hodnota nebo korekční faktor se zdají být v jiné jednotce. Před použitím bolusu zkontroluj nastavení.';
+
+  @override
   String insulinOutOfRange(String min, String max) {
     return 'Hodnota mimo rozsah ($min–$max)';
   }

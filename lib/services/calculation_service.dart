@@ -44,13 +44,15 @@ class CalculationService {
 
   // ── Bolus calculations (delegates to InsulinSettings) ────────────
 
-  /// Calculate total insulin bolus = meal bolus + correction, then rounded.
-  /// Returns null if settings are missing.
-  static double? calculateTotalBolus({
+  /// Single source of truth for the insulin bolus shown and saved.
+  ///
+  /// [glucose] is in the user's display unit (same unit as the settings'
+  /// target and correction factor). Returns null when there are no carbs.
+  static BolusBreakdown? calculateBolus({
     required InsulinSettings settings,
     required double totalCarbs,
     required MealType? mealType,
-    double glucose = 0,
+    double? glucose,
   }) {
     if (totalCarbs <= 0) return null;
 
@@ -58,12 +60,54 @@ class CalculationService {
       totalCarbs,
       mealType: mealType,
     );
+    final correction = (glucose != null && glucose > 0)
+        ? settings.calculateCorrection(glucose)
+        : null;
 
-    double correction = 0;
-    if (glucose > 0) {
-      correction = settings.calculateCorrection(glucose);
-    }
-
-    return settings.roundBolus(mealBolus + correction);
+    return BolusBreakdown(
+      meal: mealBolus,
+      correction: correction,
+      total: settings.roundBolus(mealBolus + (correction ?? 0)),
+    );
   }
+
+  /// Calculate total insulin bolus = meal bolus + correction, then rounded.
+  /// Returns null if there are no carbs.
+  static double? calculateTotalBolus({
+    required InsulinSettings settings,
+    required double totalCarbs,
+    required MealType? mealType,
+    double glucose = 0,
+  }) {
+    return calculateBolus(
+      settings: settings,
+      totalCarbs: totalCarbs,
+      mealType: mealType,
+      glucose: glucose,
+    )?.total;
+  }
+}
+
+/// Result of [CalculationService.calculateBolus].
+///
+/// [meal] and [correction] are the exact (unrounded) parts; only [total] is
+/// rounded to the pen's increment. Rounding the parts separately made the
+/// breakdown not add up (1.3 + 1.3 shown as 1.5 + 1.5 = 2.5).
+class BolusBreakdown {
+  final double meal;
+
+  /// Null when no glucose was entered.
+  final double? correction;
+
+  /// Rounded dose to inject.
+  final double total;
+
+  const BolusBreakdown({
+    required this.meal,
+    required this.correction,
+    required this.total,
+  });
+
+  /// Formats an exact (unrounded) part of the breakdown.
+  static String formatPart(double units) => units.toStringAsFixed(1);
 }

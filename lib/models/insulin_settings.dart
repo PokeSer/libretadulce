@@ -66,6 +66,32 @@ class InsulinSettings {
     }
   }
 
+  /// True when at least one meal-specific ratio overrides [ratioBase], so
+  /// the bolus depends on the selected meal type.
+  bool get hasMealSpecificRatios => [
+        ratioDesayuno,
+        ratioMediaManana,
+        ratioAlmuerzo,
+        ratioMerienda,
+        ratioCena,
+        ratioSnack,
+      ].any((r) => r != null && r != ratioBase);
+
+  /// True when the target or correction factor, read in the current unit,
+  /// is outside the plausible range. Typical cause: values saved in mg/dL
+  /// before switching to mmol/L (target "100" read as 100 mmol/L), which
+  /// silently disables correction.
+  bool get hasImplausibleGlucoseSettings {
+    final target = toMgdl(glucosaObjetivo);
+    final factor = toMgdl(factorCorreccion);
+    // Small tolerance so values rounded for display (e.g. 3.3 mmol/L) pass.
+    const tol = 0.02;
+    return target < minTargetMgdl * (1 - tol) ||
+        target > maxTargetMgdl * (1 + tol) ||
+        factor < minFactorMgdl * (1 - tol) ||
+        factor > maxFactorMgdl * (1 + tol);
+  }
+
   double calculateMealBolus(double carbs, {MealType? mealType}) {
     final raciones = carbs / 10;
     return raciones * getMealRatio(mealType);

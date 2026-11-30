@@ -130,4 +130,98 @@ void main() {
       });
     });
   });
+
+  group('calculateBolus', () {
+    const settings = InsulinSettings(
+      ratioBase: 1.0,
+      ratioDesayuno: 1.5,
+      factorCorreccion: 50,
+      glucosaObjetivo: 100,
+    );
+
+    test('parts are exact and only the total is rounded', () {
+      // meal = 13g/10 * 1.0 = 1.3; correction = (165-100)/50 = 1.3
+      final b = CalculationService.calculateBolus(
+        settings: settings,
+        totalCarbs: 13,
+        mealType: null,
+        glucose: 165,
+      )!;
+      expect(b.meal, closeTo(1.3, 1e-9));
+      expect(b.correction, closeTo(1.3, 1e-9));
+      expect(b.total, 2.5); // round(2.6) to half units
+      expect(BolusBreakdown.formatPart(b.meal), '1.3');
+    });
+
+    test('correction is null without glucose', () {
+      final b = CalculationService.calculateBolus(
+        settings: settings,
+        totalCarbs: 40,
+        mealType: null,
+      )!;
+      expect(b.correction, isNull);
+      expect(b.total, 4.0);
+    });
+
+    test('uses the meal-specific ratio', () {
+      final b = CalculationService.calculateBolus(
+        settings: settings,
+        totalCarbs: 40,
+        mealType: MealType.desayuno,
+      )!;
+      expect(b.total, 6.0);
+    });
+
+    test('matches calculateTotalBolus', () {
+      expect(
+        CalculationService.calculateTotalBolus(
+          settings: settings,
+          totalCarbs: 13,
+          mealType: null,
+          glucose: 165,
+        ),
+        2.5,
+      );
+    });
+  });
+
+  group('InsulinSettings checks', () {
+    test('hasMealSpecificRatios', () {
+      const base = InsulinSettings(
+          ratioBase: 1, factorCorreccion: 50, glucosaObjetivo: 100);
+      expect(base.hasMealSpecificRatios, isFalse);
+      expect(base.copyWith(ratioCena: 1).hasMealSpecificRatios, isFalse);
+      expect(base.copyWith(ratioCena: 1.2).hasMealSpecificRatios, isTrue);
+    });
+
+    test('flags mg/dL values left over after switching to mmol/L', () {
+      const legacy = InsulinSettings(
+        ratioBase: 1,
+        factorCorreccion: 50,
+        glucosaObjetivo: 100,
+        usesMmolL: true,
+      );
+      expect(legacy.hasImplausibleGlucoseSettings, isTrue);
+    });
+
+    test('accepts normal values in both units', () {
+      const mgdl = InsulinSettings(
+          ratioBase: 1, factorCorreccion: 50, glucosaObjetivo: 100);
+      const mmol = InsulinSettings(
+        ratioBase: 1,
+        factorCorreccion: 2.8,
+        glucosaObjetivo: 5.5,
+        usesMmolL: true,
+      );
+      const lowEdge = InsulinSettings(
+        ratioBase: 1,
+        factorCorreccion: 0.3,
+        glucosaObjetivo: 3.3,
+        usesMmolL: true,
+      );
+      expect(mgdl.hasImplausibleGlucoseSettings, isFalse);
+      expect(mmol.hasImplausibleGlucoseSettings, isFalse);
+      expect(lowEdge.hasImplausibleGlucoseSettings, isFalse);
+    });
+  });
 }

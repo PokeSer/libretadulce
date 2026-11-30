@@ -1748,6 +1748,18 @@ abstract class AppLocalizations {
   /// **'Debe ser mayor que 0'**
   String get insulinMustBePositive;
 
+  /// No description provided for @calcChooseMealTypeForBolus.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige el tipo de comida para calcular el bolo con su ratio'**
+  String get calcChooseMealTypeForBolus;
+
+  /// No description provided for @calcSettingsImplausible.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu objetivo o factor de corrección parecen estar en otra unidad. Revisa la configuración antes de usar el bolo.'**
+  String get calcSettingsImplausible;
+
   /// No description provided for @insulinOutOfRange.
   ///
   /// In es, this message translates to:

@@ -4,6 +4,7 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_dimens.dart';
 import '../l10n/app_localizations.dart';
 import '../models/insulin_settings.dart';
+import '../services/calculation_service.dart';
 import 'bolus_result_card.dart';
 import 'glucose_input_field.dart';
 
@@ -14,8 +15,14 @@ class MealSummaryCard extends StatelessWidget {
   final double totalRations;
   final double totalFats;
   final double totalProteins;
-  final double? mealBolus;
-  final double? correctionBolus;
+  /// Bolus computed by [CalculationService.calculateBolus]; null when there
+  /// are no carbs yet.
+  final BolusBreakdown? bolus;
+
+  /// True when no meal type is selected yet. If the settings have
+  /// meal-specific ratios, the bolus is withheld until a type is chosen so
+  /// the dose shown is the same one that gets saved.
+  final bool mealTypeMissing;
   final TextEditingController glucoseController;
   final ValueChanged<String>? onGlucoseChanged;
   final InsulinSettings? insulinSettings;
@@ -28,8 +35,8 @@ class MealSummaryCard extends StatelessWidget {
     required this.totalRations,
     this.totalFats = 0,
     this.totalProteins = 0,
-    this.mealBolus,
-    this.correctionBolus,
+    this.bolus,
+    this.mealTypeMissing = false,
     required this.glucoseController,
     this.onGlucoseChanged,
     this.insulinSettings,
@@ -203,7 +210,30 @@ class MealSummaryCard extends StatelessWidget {
     AppLocalizations l10n,
     InsulinSettings settings,
   ) {
-    if (mealBolus == null) {
+    if (settings.hasImplausibleGlucoseSettings) {
+      return _notice(
+        context,
+        icon: Icons.warning_amber_rounded,
+        color: AppColors.error(context),
+        text: l10n.calcSettingsImplausible,
+        action: TextButton(
+          onPressed: onConfigureTap,
+          child: Text(l10n.calcConfigureButton),
+        ),
+      );
+    }
+
+    if (mealTypeMissing && settings.hasMealSpecificRatios) {
+      return _notice(
+        context,
+        icon: Icons.restaurant_menu,
+        color: Theme.of(context).colorScheme.primary,
+        text: l10n.calcChooseMealTypeForBolus,
+      );
+    }
+
+    final b = bolus;
+    if (b == null) {
       return Text(
         l10n.calcCalculating,
         style: TextStyle(
@@ -213,28 +243,55 @@ class MealSummaryCard extends StatelessWidget {
       );
     }
 
-    final total = settings.roundBolus(mealBolus! + (correctionBolus ?? 0));
-    final bolusRounded = settings.roundBolus(mealBolus!);
-    final correctionRounded = correctionBolus != null
-        ? settings.roundBolus(correctionBolus!)
-        : null;
-
+    // Parts are exact (1 decimal); only the total is rounded to the pen.
+    final mealText = BolusBreakdown.formatPart(b.meal);
+    final correctionText =
+        b.correction != null ? BolusBreakdown.formatPart(b.correction!) : '--';
+    final totalText = settings.formatBolus(b.total);
     final unitSuffix = l10n.calcBolusUnitSuffix;
 
     return BolusResultCard(
       mealBolusLabel: l10n.calcBolusMeal,
-      mealBolusValue: settings.formatBolus(bolusRounded),
+      mealBolusValue: mealText,
       correctionLabel: l10n.calcBolusCorrection,
-      correctionValue: correctionRounded != null
-          ? settings.formatBolus(correctionRounded)
-          : '--',
+      correctionValue: correctionText,
       totalLabel: l10n.calcBolusTotal,
-      totalValue: settings.formatBolus(total),
+      totalValue: totalText,
       unitSuffix: unitSuffix,
       semanticsLabel:
-          '${l10n.calcBolusMeal}: ${settings.formatBolus(bolusRounded)} $unitSuffix, '
-          '${l10n.calcBolusCorrection}: ${correctionRounded != null ? settings.formatBolus(correctionRounded) : '--'} $unitSuffix, '
-          '${l10n.calcBolusTotal}: ${settings.formatBolus(total)} $unitSuffix',
+          '${l10n.calcBolusMeal}: $mealText $unitSuffix, '
+          '${l10n.calcBolusCorrection}: $correctionText $unitSuffix, '
+          '${l10n.calcBolusTotal}: $totalText $unitSuffix',
+    );
+  }
+
+  Widget _notice(
+    BuildContext context, {
+    required IconData icon,
+    required Color color,
+    required String text,
+    Widget? action,
+  }) {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(AppDimens.radiusCard),
+          border: Border.all(color: color.withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          children: [
+            ExcludeSemantics(child: Icon(icon, color: color, size: 22)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(text, style: const TextStyle(fontSize: 13)),
+            ),
+            ?action,
+          ],
+        ),
+      ),
     );
   }
 

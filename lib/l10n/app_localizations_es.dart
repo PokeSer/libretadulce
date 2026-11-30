@@ -926,6 +926,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get insulinMustBePositive => 'Debe ser mayor que 0';
 
   @override
+  String get calcChooseMealTypeForBolus =>
+      'Elige el tipo de comida para calcular el bolo con su ratio';
+
+  @override
+  String get calcSettingsImplausible =>
+      'Tu objetivo o factor de corrección parecen estar en otra unidad. Revisa la configuración antes de usar el bolo.';
+
+  @override
   String insulinOutOfRange(String min, String max) {
     return 'Valor fuera de rango ($min–$max)';
   }

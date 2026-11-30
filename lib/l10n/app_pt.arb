@@ -292,6 +292,8 @@
   "insulinFactorSuffix": "mg/dL por unidade",
   "insulinFactorRequired": "O fator de correção é obrigatório",
   "insulinMustBePositive": "Deve ser maior que 0",
+  "calcChooseMealTypeForBolus": "Escolhe o tipo de refeição para calcular o bólus com o seu rácio",
+  "calcSettingsImplausible": "O teu objetivo ou fator de correção parecem estar noutra unidade. Revê as definições antes de usar o bólus.",
   "insulinOutOfRange": "Valor fora do intervalo ({min}–{max})",
   "insulinFactorSuffixMmol": "mmol/L por U",
   "insulinGlucoseTargetTitle": "Meta de glicose *",
