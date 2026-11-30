@@ -564,6 +564,32 @@
   "insulinFactorSuffix": "mg/dL por ud",
   "insulinFactorRequired": "El factor de corrección es obligatorio",
   "insulinMustBePositive": "Debe ser mayor que 0",
+  "calcHypoWarning": "Glucosa baja ({value}). Trata primero la hipoglucemia y revisa si debes ponerte el bolo.",
+  "@calcHypoWarning": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "calcIobLine": "Insulina activa: {iob} U · restada de la corrección: {applied} U",
+  "@calcIobLine": {
+    "placeholders": {
+      "iob": {
+        "type": "String"
+      },
+      "applied": {
+        "type": "String"
+      }
+    }
+  },
+  "insulinIobTitle": "Insulina activa y avisos",
+  "insulinIobEnabled": "Restar insulina activa de la corrección",
+  "insulinIobEnabledDesc": "Usa los bolos registrados en la app. Los bolos que no registres no se tienen en cuenta.",
+  "insulinDurationLabel": "Duración de la insulina",
+  "insulinDurationSuffix": "horas",
+  "insulinHypoThresholdLabel": "Umbral de hipoglucemia",
+  "insulinHypoThresholdDesc": "Por debajo de este valor la calculadora muestra un aviso.",
   "calcChooseMealTypeForBolus": "Elige el tipo de comida para calcular el bolo con su ratio",
   "calcSettingsImplausible": "Tu objetivo o factor de corrección parecen estar en otra unidad. Revisa la configuración antes de usar el bolo.",
   "insulinOutOfRange": "Valor fuera de rango ({min}–{max})",

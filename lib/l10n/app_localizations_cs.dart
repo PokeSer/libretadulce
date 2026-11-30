@@ -921,6 +921,39 @@ class AppLocalizationsCs extends AppLocalizations {
   String get insulinMustBePositive => 'Hodnota musí být větší než 0';
 
   @override
+  String calcHypoWarning(String value) {
+    return 'Nízká glykémie ($value). Nejprve řeš hypoglykémii a zvaž, zda si dát bolus.';
+  }
+
+  @override
+  String calcIobLine(String iob, String applied) {
+    return 'Aktivní inzulín: $iob j. · odečteno od korekce: $applied j.';
+  }
+
+  @override
+  String get insulinIobTitle => 'Aktivní inzulín a upozornění';
+
+  @override
+  String get insulinIobEnabled => 'Odečíst aktivní inzulín od korekce';
+
+  @override
+  String get insulinIobEnabledDesc =>
+      'Používá bolusy zaznamenané v aplikaci. Nezaznamenané bolusy se nezapočítávají.';
+
+  @override
+  String get insulinDurationLabel => 'Doba působení inzulínu';
+
+  @override
+  String get insulinDurationSuffix => 'hodin';
+
+  @override
+  String get insulinHypoThresholdLabel => 'Práh hypoglykémie';
+
+  @override
+  String get insulinHypoThresholdDesc =>
+      'Pod touto hodnotou kalkulačka zobrazí upozornění.';
+
+  @override
   String get calcChooseMealTypeForBolus =>
       'Vyber typ jídla pro výpočet bolusu s jeho poměrem';
 

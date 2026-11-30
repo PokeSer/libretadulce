@@ -1,4 +1,5 @@
 import '../models/meal_type.dart';
+import '../services/insulin_on_board.dart';
 
 class InsulinSettings {
   final double ratioBase;
@@ -13,6 +14,22 @@ class InsulinSettings {
   final bool supportsHalfUnits;
   final bool roundBolusDown;
   final bool usesMmolL;
+
+  /// Subtract insulin on board (from boluses logged in the app) from the
+  /// correction.
+  final bool iobEnabled;
+
+  /// Duration of insulin action, in hours, used for insulin on board.
+  final double insulinDurationHours;
+
+  /// Below this glucose the calculator shows a hypoglycaemia warning.
+  /// Always stored in **mg/dL**, whatever the display unit, so switching
+  /// units never changes its meaning.
+  final double hypoThresholdMgdl;
+
+  static const double defaultHypoThresholdMgdl = 70;
+  static const double minHypoThresholdMgdl = 50;
+  static const double maxHypoThresholdMgdl = 100;
 
   /// mg/dL per mmol/L. Single source of truth for glucose unit conversion.
   static const double mmolConversionFactor = 18.018;
@@ -45,7 +62,13 @@ class InsulinSettings {
     this.supportsHalfUnits = true,
     this.roundBolusDown = false,
     this.usesMmolL = false,
+    this.iobEnabled = true,
+    this.insulinDurationHours = InsulinOnBoard.defaultDurationHours,
+    this.hypoThresholdMgdl = defaultHypoThresholdMgdl,
   });
+
+  /// True when [glucose] (in the display unit) is below the hypo threshold.
+  bool isHypo(double glucose) => toMgdl(glucose) < hypoThresholdMgdl;
 
   double getMealRatio(MealType? mealType) {
     switch (mealType) {
@@ -160,6 +183,15 @@ class InsulinSettings {
       supportsHalfUnits: data['supportsHalfUnits'] ?? true,
       roundBolusDown: data['roundBolusDown'] ?? false,
       usesMmolL: data['usesMmolL'] ?? false,
+      iobEnabled: data['iobEnabled'] ?? true,
+      insulinDurationHours:
+          ((data['insulinDurationHours'] as num?)?.toDouble() ??
+                  InsulinOnBoard.defaultDurationHours)
+              .clamp(InsulinOnBoard.minDurationHours,
+                  InsulinOnBoard.maxDurationHours),
+      hypoThresholdMgdl: ((data['hypoThresholdMgdl'] as num?)?.toDouble() ??
+              defaultHypoThresholdMgdl)
+          .clamp(minHypoThresholdMgdl, maxHypoThresholdMgdl),
     );
   }
 
@@ -177,6 +209,9 @@ class InsulinSettings {
       'supportsHalfUnits': supportsHalfUnits,
       'roundBolusDown': roundBolusDown,
       'usesMmolL': usesMmolL,
+      'iobEnabled': iobEnabled,
+      'insulinDurationHours': insulinDurationHours,
+      'hypoThresholdMgdl': hypoThresholdMgdl,
     };
   }
 
@@ -199,6 +234,9 @@ class InsulinSettings {
     bool? supportsHalfUnits,
     bool? roundBolusDown,
     bool? usesMmolL,
+    bool? iobEnabled,
+    double? insulinDurationHours,
+    double? hypoThresholdMgdl,
   }) {
     return InsulinSettings(
       ratioBase: ratioBase ?? this.ratioBase,
@@ -218,6 +256,9 @@ class InsulinSettings {
       supportsHalfUnits: supportsHalfUnits ?? this.supportsHalfUnits,
       roundBolusDown: roundBolusDown ?? this.roundBolusDown,
       usesMmolL: usesMmolL ?? this.usesMmolL,
+      iobEnabled: iobEnabled ?? this.iobEnabled,
+      insulinDurationHours: insulinDurationHours ?? this.insulinDurationHours,
+      hypoThresholdMgdl: hypoThresholdMgdl ?? this.hypoThresholdMgdl,
     );
   }
 }

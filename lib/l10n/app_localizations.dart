@@ -1748,6 +1748,60 @@ abstract class AppLocalizations {
   /// **'Debe ser mayor que 0'**
   String get insulinMustBePositive;
 
+  /// No description provided for @calcHypoWarning.
+  ///
+  /// In es, this message translates to:
+  /// **'Glucosa baja ({value}). Trata primero la hipoglucemia y revisa si debes ponerte el bolo.'**
+  String calcHypoWarning(String value);
+
+  /// No description provided for @calcIobLine.
+  ///
+  /// In es, this message translates to:
+  /// **'Insulina activa: {iob} U · restada de la corrección: {applied} U'**
+  String calcIobLine(String iob, String applied);
+
+  /// No description provided for @insulinIobTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Insulina activa y avisos'**
+  String get insulinIobTitle;
+
+  /// No description provided for @insulinIobEnabled.
+  ///
+  /// In es, this message translates to:
+  /// **'Restar insulina activa de la corrección'**
+  String get insulinIobEnabled;
+
+  /// No description provided for @insulinIobEnabledDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa los bolos registrados en la app. Los bolos que no registres no se tienen en cuenta.'**
+  String get insulinIobEnabledDesc;
+
+  /// No description provided for @insulinDurationLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Duración de la insulina'**
+  String get insulinDurationLabel;
+
+  /// No description provided for @insulinDurationSuffix.
+  ///
+  /// In es, this message translates to:
+  /// **'horas'**
+  String get insulinDurationSuffix;
+
+  /// No description provided for @insulinHypoThresholdLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Umbral de hipoglucemia'**
+  String get insulinHypoThresholdLabel;
+
+  /// No description provided for @insulinHypoThresholdDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Por debajo de este valor la calculadora muestra un aviso.'**
+  String get insulinHypoThresholdDesc;
+
   /// No description provided for @calcChooseMealTypeForBolus.
   ///
   /// In es, this message translates to:

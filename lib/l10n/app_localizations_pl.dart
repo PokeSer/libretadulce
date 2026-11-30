@@ -927,6 +927,39 @@ class AppLocalizationsPl extends AppLocalizations {
   String get insulinMustBePositive => 'Wartość musi być większa od 0';
 
   @override
+  String calcHypoWarning(String value) {
+    return 'Niska glikemia ($value). Najpierw lecz hipoglikemię i sprawdź, czy podać bolus.';
+  }
+
+  @override
+  String calcIobLine(String iob, String applied) {
+    return 'Aktywna insulina: $iob j. · odjęta od korekty: $applied j.';
+  }
+
+  @override
+  String get insulinIobTitle => 'Aktywna insulina i ostrzeżenia';
+
+  @override
+  String get insulinIobEnabled => 'Odejmij aktywną insulinę od korekty';
+
+  @override
+  String get insulinIobEnabledDesc =>
+      'Korzysta z bolusów zapisanych w aplikacji. Niezapisane bolusy nie są uwzględniane.';
+
+  @override
+  String get insulinDurationLabel => 'Czas działania insuliny';
+
+  @override
+  String get insulinDurationSuffix => 'godz.';
+
+  @override
+  String get insulinHypoThresholdLabel => 'Próg hipoglikemii';
+
+  @override
+  String get insulinHypoThresholdDesc =>
+      'Poniżej tej wartości kalkulator pokazuje ostrzeżenie.';
+
+  @override
   String get calcChooseMealTypeForBolus =>
       'Wybierz rodzaj posiłku, aby obliczyć bolus z jego przelicznikiem';
 

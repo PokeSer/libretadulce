@@ -9,6 +9,7 @@ import '../core/utils/meal_type_localizer.dart';
 import '../l10n/app_localizations.dart';
 import '../models/insulin_settings.dart';
 import '../models/meal_type.dart';
+import '../services/insulin_on_board.dart';
 import '../services/insulin_settings_service.dart';
 
 class InsulinSettingsPage extends StatefulWidget {
@@ -27,6 +28,7 @@ class _InsulinSettingsPageState extends State<InsulinSettingsPage> {
   bool _supportsHalfUnits = true;
   bool _roundBolusDown = false;
   bool _usesMmolL = false;
+  bool _iobEnabled = true;
 
   late TextEditingController _ratioBaseCtrl;
   late TextEditingController _ratioDesayunoCtrl;
@@ -37,6 +39,10 @@ class _InsulinSettingsPageState extends State<InsulinSettingsPage> {
   late TextEditingController _ratioSnackCtrl;
   late TextEditingController _factorCorreccionCtrl;
   late TextEditingController _glucosaObjetivoCtrl;
+  late TextEditingController _durationCtrl;
+
+  /// Hypo threshold shown in the current display unit (stored in mg/dL).
+  late TextEditingController _hypoCtrl;
 
   @override
   void initState() {
@@ -50,6 +56,10 @@ class _InsulinSettingsPageState extends State<InsulinSettingsPage> {
     _ratioSnackCtrl = TextEditingController();
     _factorCorreccionCtrl = TextEditingController();
     _glucosaObjetivoCtrl = TextEditingController();
+    _durationCtrl = TextEditingController(
+        text: _formatHours(InsulinOnBoard.defaultDurationHours));
+    _hypoCtrl = TextEditingController(
+        text: InsulinSettings.defaultHypoThresholdMgdl.toStringAsFixed(0));
     _loadSettings();
   }
 
@@ -65,6 +75,11 @@ class _InsulinSettingsPageState extends State<InsulinSettingsPage> {
           _supportsHalfUnits = settings.supportsHalfUnits;
           _roundBolusDown = settings.roundBolusDown;
           _usesMmolL = settings.usesMmolL;
+          _iobEnabled = settings.iobEnabled;
+          _durationCtrl.text = _formatHours(settings.insulinDurationHours);
+          _hypoCtrl.text = settings.formatGlucose(
+            settings.fromStoredGlucoseUnit(settings.hypoThresholdMgdl),
+          );
           if (settings.ratioDesayuno != null) {
             _ratioDesayunoCtrl.text = settings.ratioDesayuno.toString();
             _showMealRatios = true;
@@ -86,7 +101,18 @@ class _InsulinSettingsPageState extends State<InsulinSettingsPage> {
     final ratioBase = parseSpanishDecimal(_ratioBaseCtrl.text.trim());
     final factorCorreccion = parseSpanishDecimal(_factorCorreccionCtrl.text.trim());
     final glucosaObjetivo = parseSpanishDecimal(_glucosaObjetivoCtrl.text.trim());
-    if (ratioBase == null || factorCorreccion == null || glucosaObjetivo == null) return;
+    final duration = parseSpanishDecimal(_durationCtrl.text.trim());
+    final hypoDisplay = parseSpanishDecimal(_hypoCtrl.text.trim());
+    if (ratioBase == null ||
+        factorCorreccion == null ||
+        glucosaObjetivo == null ||
+        duration == null ||
+        hypoDisplay == null) {
+      return;
+    }
+    final hypoMgdl = _usesMmolL
+        ? InsulinSettings.convertGlucoseUnit(hypoDisplay, toMmol: false)
+        : hypoDisplay;
 
     setState(() => _isSaving = true);
 
@@ -103,6 +129,12 @@ class _InsulinSettingsPageState extends State<InsulinSettingsPage> {
       supportsHalfUnits: _supportsHalfUnits,
       roundBolusDown: _roundBolusDown,
       usesMmolL: _usesMmolL,
+      iobEnabled: _iobEnabled,
+      insulinDurationHours: duration,
+      hypoThresholdMgdl: hypoMgdl.clamp(
+        InsulinSettings.minHypoThresholdMgdl,
+        InsulinSettings.maxHypoThresholdMgdl,
+      ),
     );
 
     try {
@@ -137,7 +169,7 @@ class _InsulinSettingsPageState extends State<InsulinSettingsPage> {
   void _onUnitChanged(bool toMmol) {
     if (toMmol == _usesMmolL) return;
     setState(() {
-      for (final ctrl in [_factorCorreccionCtrl, _glucosaObjetivoCtrl]) {
+      for (final ctrl in [_factorCorreccionCtrl, _glucosaObjetivoCtrl, _hypoCtrl]) {
         final val = parseSpanishDecimal(ctrl.text.trim());
         if (val == null || val <= 0) continue;
         final converted =
@@ -172,6 +204,9 @@ class _InsulinSettingsPageState extends State<InsulinSettingsPage> {
     return l10n.insulinOutOfRange(minText, maxText);
   }
 
+  static String _formatHours(double h) =>
+      h == h.roundToDouble() ? h.toStringAsFixed(0) : h.toStringAsFixed(1);
+
   double? _tryParse(TextEditingController ctrl) {
     return parseSpanishDecimal(ctrl.text.trim());
   }
@@ -187,6 +222,8 @@ class _InsulinSettingsPageState extends State<InsulinSettingsPage> {
     _ratioSnackCtrl.dispose();
     _factorCorreccionCtrl.dispose();
     _glucosaObjetivoCtrl.dispose();
+    _durationCtrl.dispose();
+    _hypoCtrl.dispose();
     super.dispose();
   }
 
@@ -402,6 +439,73 @@ class _InsulinSettingsPageState extends State<InsulinSettingsPage> {
                 activeTrackColor: AppColors.primaryLight(context),
                 activeThumbColor: AppColors.primary(context),
                 onChanged: _onUnitChanged,
+              ),
+
+              const Divider(height: 32),
+
+              Text(
+                l10n.insulinIobTitle,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primaryDark(context),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                title: Text(l10n.insulinIobEnabled),
+                subtitle: Text(l10n.insulinIobEnabledDesc),
+                value: _iobEnabled,
+                activeTrackColor: AppColors.primaryLight(context),
+                activeThumbColor: AppColors.primary(context),
+                onChanged: (v) => setState(() => _iobEnabled = v),
+              ),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _durationCtrl,
+                enabled: _iobEnabled,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: l10n.insulinDurationLabel,
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.timelapse),
+                  suffixText: l10n.insulinDurationSuffix,
+                ),
+                validator: (v) {
+                  final val = parseSpanishDecimal((v ?? '').trim());
+                  if (val == null) return l10n.insulinInvalidNumber;
+                  if (val < InsulinOnBoard.minDurationHours ||
+                      val > InsulinOnBoard.maxDurationHours) {
+                    return l10n.insulinOutOfRange(
+                      _formatHours(InsulinOnBoard.minDurationHours),
+                      _formatHours(InsulinOnBoard.maxDurationHours),
+                    );
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _hypoCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: l10n.insulinHypoThresholdLabel,
+                  helperText: l10n.insulinHypoThresholdDesc,
+                  helperMaxLines: 2,
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.warning_amber_rounded),
+                  suffixText: _usesMmolL ? 'mmol/L' : 'mg/dL',
+                ),
+                validator: (v) {
+                  final val = parseSpanishDecimal((v ?? '').trim());
+                  if (val == null) return l10n.insulinInvalidNumber;
+                  return _rangeError(
+                    l10n,
+                    val,
+                    InsulinSettings.minHypoThresholdMgdl,
+                    InsulinSettings.maxHypoThresholdMgdl,
+                  );
+                },
               ),
 
               const SizedBox(height: 32),

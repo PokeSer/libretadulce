@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -15,6 +16,7 @@ import '../services/meal_template_service.dart';
 import '../models/insulin_settings.dart';
 import '../models/meal_template.dart';
 import '../services/calculation_service.dart';
+import '../services/insulin_on_board.dart';
 import '../widgets/calculator_action_bar.dart';
 import '../widgets/calculator_empty_plate_buttons.dart';
 import '../widgets/calculator_favorites_row.dart';
@@ -62,11 +64,55 @@ class _CalculatorPageState extends State<CalculatorPage>
   final List<_PlateItem> _mealItems = [];
   int _mealItemCounter = 0;
   MealType? _selectedMealType;
-  DateTime _selectedTime = DateTime.now();
+  /// Time picked by the user; null means "now". Previously the time was
+  /// fixed when the page was created, so with the app left open meals were
+  /// saved hours late and insulin on board was computed at the wrong time.
+  DateTime? _customTime;
+  DateTime get _selectedTime => _customTime ?? DateTime.now();
 
   final TextEditingController _glucosaController = TextEditingController();
   InsulinSettings? _insulinSettings;
   bool _settingsLoaded = false;
+
+  /// Boluses logged in the last hours, for insulin on board.
+  List<InsulinDose> _recentDoses = const [];
+  StreamSubscription<List<MealEntry>>? _recentDosesSub;
+
+  void _watchRecentDoses() {
+    if (user == null) return;
+    final now = DateTime.now();
+    // Window covers the longest allowed insulin duration; entries are kept
+    // live so a meal saved now immediately counts as insulin on board.
+    _recentDosesSub = MealHistoryService.watchRange(
+      user!.uid,
+      now.subtract(
+          Duration(minutes: (InsulinOnBoard.maxDurationHours * 60).round())),
+      now.add(const Duration(days: 1)),
+    ).listen((entries) {
+      if (!mounted) return;
+      setState(() {
+        _recentDoses = [
+          for (final e in entries)
+            if (e.totalBolus != null && e.totalBolus! > 0)
+              InsulinDose(time: e.timestamp, units: e.totalBolus!),
+        ];
+      });
+    }, onError: (Object e) {
+      debugPrint('[CalculatorPage._watchRecentDoses] Error: $e');
+    });
+  }
+
+  /// Insulin on board at the meal's time (the time picker), so a meal logged
+  /// in the past only counts insulin given before it.
+  double get _activeInsulin {
+    final settings = _insulinSettings;
+    if (settings == null || !settings.iobEnabled) return 0;
+    return InsulinOnBoard.calculate(
+      _recentDoses,
+      at: _selectedTime,
+      durationHours: settings.insulinDurationHours,
+    );
+  }
 
   static const _prefsLastMealTypeKey = 'last_meal_type';
   static const _prefsLastMealTypeAtKey = 'last_meal_type_at';
@@ -198,10 +244,12 @@ class _CalculatorPageState extends State<CalculatorPage>
     final l10n = AppLocalizations.of(context);
     final savedItems = List<_PlateItem>.from(_mealItems);
     final savedMealType = _selectedMealType;
+    final savedCustomTime = _customTime;
     _inputFocusNode.unfocus();
     setState(() {
       _mealItems.clear();
       _selectedMealType = null;
+      _customTime = null;
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -212,6 +260,7 @@ class _CalculatorPageState extends State<CalculatorPage>
             setState(() {
               _mealItems.addAll(savedItems);
               _selectedMealType = savedMealType;
+              _customTime = savedCustomTime;
             });
           },
         ),
@@ -570,6 +619,7 @@ class _CalculatorPageState extends State<CalculatorPage>
               totalCarbs: _mealTotalCarbs,
               mealType: mealTypeEnum,
               glucose: gluc,
+              activeInsulin: _activeInsulin,
             )?.total;
           }
         }
@@ -632,6 +682,7 @@ class _CalculatorPageState extends State<CalculatorPage>
       }
     });
     _loadInsulinSettings();
+    _watchRecentDoses();
     _loadLastMealType();
   }
 
@@ -662,11 +713,13 @@ class _CalculatorPageState extends State<CalculatorPage>
       totalCarbs: _mealTotalCarbs,
       mealType: _selectedMealType,
       glucose: _enteredGlucose,
+      activeInsulin: _activeInsulin,
     );
   }
 
   @override
   void dispose() {
+    _recentDosesSub?.cancel();
     _tabController.dispose();
     _inputController.dispose();
     _inputFocusNode.dispose();
@@ -849,7 +902,7 @@ class _CalculatorPageState extends State<CalculatorPage>
                     DateTimePickerTile(
                       selectedTime: _selectedTime,
                       onChanged: (dt) {
-                        setState(() => _selectedTime = dt);
+                        setState(() => _customTime = dt);
                         FocusManager.instance.primaryFocus?.unfocus();
                       },
                       mode: PickerMode.date,
@@ -859,7 +912,7 @@ class _CalculatorPageState extends State<CalculatorPage>
                     DateTimePickerTile(
                       selectedTime: _selectedTime,
                       onChanged: (dt) {
-                        setState(() => _selectedTime = dt);
+                        setState(() => _customTime = dt);
                         FocusManager.instance.primaryFocus?.unfocus();
                       },
                       mode: PickerMode.time,

@@ -925,6 +925,39 @@ class AppLocalizationsPt extends AppLocalizations {
   String get insulinMustBePositive => 'Deve ser maior que 0';
 
   @override
+  String calcHypoWarning(String value) {
+    return 'Glicemia baixa ($value). Trata primeiro a hipoglicemia e verifica se deves administrar o bólus.';
+  }
+
+  @override
+  String calcIobLine(String iob, String applied) {
+    return 'Insulina ativa: $iob U · subtraída da correção: $applied U';
+  }
+
+  @override
+  String get insulinIobTitle => 'Insulina ativa e avisos';
+
+  @override
+  String get insulinIobEnabled => 'Subtrair a insulina ativa da correção';
+
+  @override
+  String get insulinIobEnabledDesc =>
+      'Usa os bólus registados na app. Os bólus não registados não são considerados.';
+
+  @override
+  String get insulinDurationLabel => 'Duração da insulina';
+
+  @override
+  String get insulinDurationSuffix => 'horas';
+
+  @override
+  String get insulinHypoThresholdLabel => 'Limiar de hipoglicemia';
+
+  @override
+  String get insulinHypoThresholdDesc =>
+      'Abaixo deste valor a calculadora mostra um aviso.';
+
+  @override
   String get calcChooseMealTypeForBolus =>
       'Escolhe o tipo de refeição para calcular o bólus com o seu rácio';
 

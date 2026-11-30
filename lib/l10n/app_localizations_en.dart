@@ -923,6 +923,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get insulinMustBePositive => 'Must be greater than 0';
 
   @override
+  String calcHypoWarning(String value) {
+    return 'Low glucose ($value). Treat the hypoglycaemia first and check whether you should take the bolus.';
+  }
+
+  @override
+  String calcIobLine(String iob, String applied) {
+    return 'Active insulin: $iob U · subtracted from correction: $applied U';
+  }
+
+  @override
+  String get insulinIobTitle => 'Active insulin and alerts';
+
+  @override
+  String get insulinIobEnabled => 'Subtract active insulin from the correction';
+
+  @override
+  String get insulinIobEnabledDesc =>
+      'Uses the boluses logged in the app. Boluses you don\'t log are not taken into account.';
+
+  @override
+  String get insulinDurationLabel => 'Insulin duration';
+
+  @override
+  String get insulinDurationSuffix => 'hours';
+
+  @override
+  String get insulinHypoThresholdLabel => 'Hypoglycaemia threshold';
+
+  @override
+  String get insulinHypoThresholdDesc =>
+      'Below this value the calculator shows a warning.';
+
+  @override
   String get calcChooseMealTypeForBolus =>
       'Choose the meal type to calculate the bolus with its ratio';
 

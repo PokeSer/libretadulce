@@ -250,7 +250,7 @@ class MealSummaryCard extends StatelessWidget {
     final totalText = settings.formatBolus(b.total);
     final unitSuffix = l10n.calcBolusUnitSuffix;
 
-    return BolusResultCard(
+    final card = BolusResultCard(
       mealBolusLabel: l10n.calcBolusMeal,
       mealBolusValue: mealText,
       correctionLabel: l10n.calcBolusCorrection,
@@ -262,6 +262,38 @@ class MealSummaryCard extends StatelessWidget {
           '${l10n.calcBolusMeal}: $mealText $unitSuffix, '
           '${l10n.calcBolusCorrection}: $correctionText $unitSuffix, '
           '${l10n.calcBolusTotal}: $totalText $unitSuffix',
+    );
+
+    final showIob = b.activeInsulin >= 0.05;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (b.isHypo) ...[
+          _notice(
+            context,
+            icon: Icons.warning_amber_rounded,
+            color: AppColors.error(context),
+            text: l10n.calcHypoWarning(
+              '${glucoseController.text.trim()} ${settings.glucoseLabel()}',
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        card,
+        if (showIob) ...[
+          const SizedBox(height: 8),
+          Text(
+            l10n.calcIobLine(
+              BolusBreakdown.formatPart(b.activeInsulin),
+              BolusBreakdown.formatPart(b.iobApplied),
+            ),
+            style: TextStyle(
+              fontSize: 12,
+              color: AppColors.textSecondary(context),
+            ),
+          ),
+        ],
+      ],
     );
   }
 

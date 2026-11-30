@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../models/insulin_settings.dart';
 import '../models/meal_type.dart';
 
@@ -47,12 +49,16 @@ class CalculationService {
   /// Single source of truth for the insulin bolus shown and saved.
   ///
   /// [glucose] is in the user's display unit (same unit as the settings'
-  /// target and correction factor). Returns null when there are no carbs.
+  /// target and correction factor). [activeInsulin] is the insulin on board
+  /// in units; when [InsulinSettings.iobEnabled] it is subtracted from the
+  /// correction only (never from the meal bolus, never below 0).
+  /// Returns null when there are no carbs.
   static BolusBreakdown? calculateBolus({
     required InsulinSettings settings,
     required double totalCarbs,
     required MealType? mealType,
     double? glucose,
+    double activeInsulin = 0,
   }) {
     if (totalCarbs <= 0) return null;
 
@@ -60,14 +66,22 @@ class CalculationService {
       totalCarbs,
       mealType: mealType,
     );
-    final correction = (glucose != null && glucose > 0)
-        ? settings.calculateCorrection(glucose)
-        : null;
+    final hasGlucose = glucose != null && glucose > 0;
+    final rawCorrection = hasGlucose ? settings.calculateCorrection(glucose) : null;
+
+    final iob = settings.iobEnabled && activeInsulin > 0 ? activeInsulin : 0.0;
+    final iobApplied =
+        rawCorrection != null ? math.min(iob, rawCorrection) : 0.0;
+    final correction =
+        rawCorrection != null ? rawCorrection - iobApplied : null;
 
     return BolusBreakdown(
       meal: mealBolus,
       correction: correction,
       total: settings.roundBolus(mealBolus + (correction ?? 0)),
+      activeInsulin: iob,
+      iobApplied: iobApplied,
+      isHypo: hasGlucose && settings.isHypo(glucose),
     );
   }
 
@@ -96,16 +110,29 @@ class CalculationService {
 class BolusBreakdown {
   final double meal;
 
-  /// Null when no glucose was entered.
+  /// Correction after subtracting insulin on board. Null when no glucose
+  /// was entered.
   final double? correction;
 
   /// Rounded dose to inject.
   final double total;
 
+  /// Insulin on board considered (0 when IOB is disabled).
+  final double activeInsulin;
+
+  /// Part of [activeInsulin] actually subtracted from the correction.
+  final double iobApplied;
+
+  /// Entered glucose is below the hypoglycaemia threshold.
+  final bool isHypo;
+
   const BolusBreakdown({
     required this.meal,
     required this.correction,
     required this.total,
+    this.activeInsulin = 0,
+    this.iobApplied = 0,
+    this.isHypo = false,
   });
 
   /// Formats an exact (unrounded) part of the breakdown.
