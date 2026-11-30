@@ -921,6 +921,14 @@ class AppLocalizationsCs extends AppLocalizations {
   String get insulinMustBePositive => 'Hodnota musí být větší než 0';
 
   @override
+  String insulinOutOfRange(String min, String max) {
+    return 'Hodnota mimo rozsah ($min–$max)';
+  }
+
+  @override
+  String get insulinFactorSuffixMmol => 'mmol/L na j.';
+
+  @override
   String get insulinGlucoseTargetTitle => 'Cílová glykémie *';
 
   @override

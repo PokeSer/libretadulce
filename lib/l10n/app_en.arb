@@ -307,6 +307,8 @@
   "insulinFactorSuffix": "mg/dL per unit",
   "insulinFactorRequired": "Correction factor is required",
   "insulinMustBePositive": "Must be greater than 0",
+  "insulinOutOfRange": "Value out of range ({min}–{max})",
+  "insulinFactorSuffixMmol": "mmol/L per unit",
   "insulinGlucoseTargetTitle": "Target glucose *",
   "insulinGlucoseTargetLabel": "Target glucose *",
   "insulinGlucoseTargetHint": "E.g.: 100",

@@ -256,4 +256,35 @@ void main() {
       expect(copy.ratioBase, settings.ratioBase);
     });
   });
+
+  group('InsulinSettings.convertGlucoseUnit', () {
+    test('converts mg/dL to mmol/L and back', () {
+      final mmol = InsulinSettings.convertGlucoseUnit(100, toMmol: true);
+      expect(mmol, closeTo(5.55, 0.01));
+      expect(InsulinSettings.convertGlucoseUnit(mmol, toMmol: false),
+          closeTo(100, 1e-9));
+    });
+
+    test('correction is equivalent after converting target and factor', () {
+      const mgdl = InsulinSettings(
+        ratioBase: 1.0,
+        factorCorreccion: 40.0,
+        glucosaObjetivo: 100.0,
+      );
+      final mmol = mgdl.copyWith(
+        usesMmolL: true,
+        factorCorreccion:
+            InsulinSettings.convertGlucoseUnit(40, toMmol: true),
+        glucosaObjetivo:
+            InsulinSettings.convertGlucoseUnit(100, toMmol: true),
+      );
+      // 180 mg/dL == ~9.99 mmol/L -> (180-100)/40 = 2 units in both units.
+      expect(mgdl.calculateCorrection(180), closeTo(2.0, 1e-9));
+      expect(
+        mmol.calculateCorrection(
+            InsulinSettings.convertGlucoseUnit(180, toMmol: true)),
+        closeTo(2.0, 1e-9),
+      );
+    });
+  });
 }

@@ -564,6 +564,18 @@
   "insulinFactorSuffix": "mg/dL por ud",
   "insulinFactorRequired": "El factor de corrección es obligatorio",
   "insulinMustBePositive": "Debe ser mayor que 0",
+  "insulinOutOfRange": "Valor fuera de rango ({min}–{max})",
+  "@insulinOutOfRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "insulinFactorSuffixMmol": "mmol/L por ud",
   "insulinGlucoseTargetTitle": "Glucemia objetivo *",
   "insulinGlucoseTargetLabel": "Glucemia objetivo *",
   "insulinGlucoseTargetHint": "Ej: 100",

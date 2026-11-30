@@ -83,12 +83,12 @@ class _InsulinSettingsPageState extends State<InsulinSettingsPage> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate() || _user == null) return;
 
-    setState(() => _isSaving = true);
-
     final ratioBase = parseSpanishDecimal(_ratioBaseCtrl.text.trim());
     final factorCorreccion = parseSpanishDecimal(_factorCorreccionCtrl.text.trim());
     final glucosaObjetivo = parseSpanishDecimal(_glucosaObjetivoCtrl.text.trim());
     if (ratioBase == null || factorCorreccion == null || glucosaObjetivo == null) return;
+
+    setState(() => _isSaving = true);
 
     final settings = InsulinSettings(
       ratioBase: ratioBase,
@@ -129,6 +129,47 @@ class _InsulinSettingsPageState extends State<InsulinSettingsPage> {
         );
       }
     }
+  }
+
+  /// Flipping the unit converts the glucose-denominated fields (target and
+  /// correction factor) so their meaning is preserved. Without this, a target
+  /// of 100 mg/dL would be read as 100 mmol/L and correction would vanish.
+  void _onUnitChanged(bool toMmol) {
+    if (toMmol == _usesMmolL) return;
+    setState(() {
+      for (final ctrl in [_factorCorreccionCtrl, _glucosaObjetivoCtrl]) {
+        final val = parseSpanishDecimal(ctrl.text.trim());
+        if (val == null || val <= 0) continue;
+        final converted =
+            InsulinSettings.convertGlucoseUnit(val, toMmol: toMmol);
+        ctrl.text = toMmol
+            ? converted.toStringAsFixed(1)
+            : converted.roundToDouble().toStringAsFixed(0);
+      }
+      _usesMmolL = toMmol;
+    });
+  }
+
+  /// Returns an error if [displayValue] (in the current unit) falls outside
+  /// the plausible [minMgdl]..[maxMgdl] range, expressed in the current unit.
+  String? _rangeError(
+    AppLocalizations l10n,
+    double displayValue,
+    double minMgdl,
+    double maxMgdl,
+  ) {
+    double toDisplay(double mgdl) => _usesMmolL
+        ? InsulinSettings.convertGlucoseUnit(mgdl, toMmol: true)
+        : mgdl;
+    // Compare against the same rounded bounds shown in the message, so a
+    // value equal to the displayed limit is accepted.
+    final digits = _usesMmolL ? 1 : 0;
+    final minText = toDisplay(minMgdl).toStringAsFixed(digits);
+    final maxText = toDisplay(maxMgdl).toStringAsFixed(digits);
+    final min = double.parse(minText);
+    final max = double.parse(maxText);
+    if (displayValue >= min && displayValue <= max) return null;
+    return l10n.insulinOutOfRange(minText, maxText);
   }
 
   double? _tryParse(TextEditingController ctrl) {
@@ -290,14 +331,15 @@ class _InsulinSettingsPageState extends State<InsulinSettingsPage> {
                   hintText: l10n.insulinFactorHint,
                   border: const OutlineInputBorder(),
                   prefixIcon: const Icon(Icons.trending_down),
-                  suffixText: _usesMmolL ? 'mmol/L por ud' : l10n.insulinFactorSuffix,
+                  suffixText: _usesMmolL ? l10n.insulinFactorSuffixMmol : l10n.insulinFactorSuffix,
                 ),
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) return l10n.insulinFactorRequired;
                   final val = parseSpanishDecimal(v.trim());
                   if (val == null) return l10n.insulinInvalidNumber;
                   if (val <= 0) return l10n.insulinMustBePositive;
-                  return null;
+                  return _rangeError(l10n, val,
+                      InsulinSettings.minFactorMgdl, InsulinSettings.maxFactorMgdl);
                 },
               ),
               const SizedBox(height: 16),
@@ -317,7 +359,8 @@ class _InsulinSettingsPageState extends State<InsulinSettingsPage> {
                   final val = parseSpanishDecimal(v.trim());
                   if (val == null) return l10n.insulinInvalidNumber;
                   if (val <= 0) return l10n.insulinMustBePositive;
-                  return null;
+                  return _rangeError(l10n, val,
+                      InsulinSettings.minTargetMgdl, InsulinSettings.maxTargetMgdl);
                 },
               ),
               const SizedBox(height: 16),
@@ -358,7 +401,7 @@ class _InsulinSettingsPageState extends State<InsulinSettingsPage> {
                 value: _usesMmolL,
                 activeTrackColor: AppColors.primaryLight(context),
                 activeThumbColor: AppColors.primary(context),
-                onChanged: (v) => setState(() => _usesMmolL = v),
+                onChanged: _onUnitChanged,
               ),
 
               const SizedBox(height: 32),

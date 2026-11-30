@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_dimens.dart';
 import '../core/theme/app_text_styles.dart';
+import '../core/utils/formatters.dart';
 import '../l10n/app_localizations.dart';
 import '../models/food.dart';
 import '../models/insulin_settings.dart';
@@ -58,6 +59,8 @@ class _EditMealSheetState extends State<EditMealSheet> {
         'name': i.name,
         'grams': i.grams,
         'carbsPer100g': i.grams > 0 ? (i.carbs / i.grams * 100) : 0.0,
+        'fatsPer100g': i.grams > 0 ? ((i.fats ?? 0) / i.grams * 100) : 0.0,
+        'proteinsPer100g': i.grams > 0 ? ((i.proteins ?? 0) / i.grams * 100) : 0.0,
       };
     }).toList();
 
@@ -69,7 +72,10 @@ class _EditMealSheetState extends State<EditMealSheet> {
     String glucoseText = '';
     if (g != null) {
       if (widget.settings != null) {
-        glucoseText = widget.settings!.fromStoredGlucoseUnit(g).toStringAsFixed(0);
+        // formatGlucose keeps one decimal for mmol/L (5.6, not 6).
+        glucoseText = widget.settings!.formatGlucose(
+          widget.settings!.fromStoredGlucoseUnit(g),
+        );
       } else {
         glucoseText = g.toStringAsFixed(0);
       }
@@ -97,6 +103,27 @@ class _EditMealSheetState extends State<EditMealSheet> {
 
   double get _totalRations => _totalCarbs / _hcPerRation;
 
+  double _totalPer100g(String key) {
+    double t = 0;
+    for (final item in _editableItems) {
+      t += (item['grams'] as double) * (item[key] as double) / 100;
+    }
+    return t;
+  }
+
+  void _onGlucoseChanged(String v) {
+    final text = v.trim();
+    if (text.isEmpty) {
+      // An emptied field removes the stored glucose.
+      setState(() => _editedGlucose = null);
+      return;
+    }
+    final val = parseSpanishDecimal(text);
+    if (val == null || val <= 0) return;
+    setState(() =>
+        _editedGlucose = widget.settings?.toStoredGlucoseUnit(val) ?? val);
+  }
+
   Future<void> _addFood() async {
     final Food? food = await showModalBottomSheet<Food>(
       context: context,
@@ -106,7 +133,13 @@ class _EditMealSheetState extends State<EditMealSheet> {
     );
     if (food == null || !mounted) return;
     setState(() {
-      _editableItems.add({'name': food.displayName, 'grams': 100.0, 'carbsPer100g': food.carbsPer100g});
+      _editableItems.add({
+        'name': food.displayName,
+        'grams': 100.0,
+        'carbsPer100g': food.carbsPer100g,
+        'fatsPer100g': food.fatsPer100g ?? 0.0,
+        'proteinsPer100g': food.proteinsPer100g ?? 0.0,
+      });
       _gramsControllers.add(TextEditingController(text: '100'));
     });
   }
@@ -128,12 +161,24 @@ class _EditMealSheetState extends State<EditMealSheet> {
         final g = item['grams'] as double;
         final cp100 = item['carbsPer100g'] as double;
         final c = g * cp100 / 100;
-        return {'name': item['name'], 'grams': g, 'carbs': c, 'raciones': c / _hcPerRation};
+        return {
+          'name': item['name'],
+          'grams': g,
+          'carbs': c,
+          'raciones': c / _hcPerRation,
+          'fats': g * (item['fatsPer100g'] as double) / 100,
+          'proteins': g * (item['proteinsPer100g'] as double) / 100,
+        };
       }).toList();
 
+      // totalBolus is the dose recorded when the meal was logged; editing
+      // the plate must not erase it (it is a log of what was injected).
       await MealHistoryService.updateEntry(widget.uid, widget.entry.id,
         mealType: _mealType.rawValue, totalCarbs: _totalCarbs,
         totalRations: _totalRations, items: updatedItems,
+        totalFats: _totalPer100g('fatsPer100g'),
+        totalProteins: _totalPer100g('proteinsPer100g'),
+        totalBolus: widget.entry.totalBolus,
         glucose: _editedGlucose, timestamp: _selectedTime);
 
       if (mounted) {
@@ -200,7 +245,7 @@ class _EditMealSheetState extends State<EditMealSheet> {
                       decoration: InputDecoration(labelText: l10n.historyEditGramsLabel, suffixText: 'g', border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimens.radiusInput)),
                         isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8)),
                       keyboardType: const TextInputType.numberWithOptions(decimal: true), controller: _gramsControllers[idx],
-                      onChanged: (v) { final val = double.tryParse(v); if (val != null && val > 0) setState(() => _editableItems[idx]['grams'] = val); })),
+                      onChanged: (v) { final val = parseSpanishDecimal(v.trim()); if (val != null && val > 0) setState(() => _editableItems[idx]['grams'] = val); })),
                     const SizedBox(width: 10),
                     _macroPill(l10n.calcHC(carbs.toStringAsFixed(1)), AppColors.primary(context), isDark),
                   ])),
@@ -209,7 +254,7 @@ class _EditMealSheetState extends State<EditMealSheet> {
             }),
             const SizedBox(height: 16),
             GlucoseInputField(controller: _glucoseController, settings: widget.settings, l10n: l10n,
-              onChanged: (v) { final val = double.tryParse(v); if (val != null) setState(() => _editedGlucose = widget.settings?.toStoredGlucoseUnit(val) ?? val); }),
+              onChanged: _onGlucoseChanged),
             const SizedBox(height: 24),
             Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
               Expanded(child: StatCard(title: l10n.calcRations, value: _totalRations.toStringAsFixed(1), color: Theme.of(context).colorScheme.tertiary, isDark: isDark)),

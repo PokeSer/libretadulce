@@ -545,7 +545,7 @@ class _CalculatorPageState extends State<CalculatorPage>
           final glucText = _glucosaController.text.trim();
           double correction = 0;
           if (glucText.isNotEmpty) {
-            final gluc = double.tryParse(glucText);
+            final gluc = parseSpanishDecimal(glucText);
             if (gluc != null) {
               glucoseMgdl = _insulinSettings!.toStoredGlucoseUnit(gluc);
               correction = _insulinSettings!.calculateCorrection(gluc);
@@ -638,7 +638,7 @@ class _CalculatorPageState extends State<CalculatorPage>
     if (_insulinSettings == null) return null;
     final glucText = _glucosaController.text.trim();
     if (glucText.isEmpty) return null;
-    final gluc = double.tryParse(glucText);
+    final gluc = parseSpanishDecimal(glucText);
     if (gluc == null) return null;
     return _insulinSettings!.calculateCorrection(gluc);
   }

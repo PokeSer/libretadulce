@@ -292,6 +292,8 @@
   "insulinFactorSuffix": "mg/dL na jednotku",
   "insulinFactorRequired": "Korekční faktor je povinný",
   "insulinMustBePositive": "Hodnota musí být větší než 0",
+  "insulinOutOfRange": "Hodnota mimo rozsah ({min}–{max})",
+  "insulinFactorSuffixMmol": "mmol/L na j.",
   "insulinGlucoseTargetTitle": "Cílová glykémie *",
   "insulinGlucoseTargetLabel": "Cílová glykémie *",
   "insulinGlucoseTargetHint": "Např.: 100",

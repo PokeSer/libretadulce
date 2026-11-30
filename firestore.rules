@@ -15,7 +15,14 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      // The role can never be set or changed from the client: new docs must
+      // start as 'user' and updates must leave `role` untouched. Admins are
+      // promoted from the Firebase console / Admin SDK only.
+      allow create: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.get('role', 'user') == 'user';
+      allow update: if request.auth != null && request.auth.uid == userId
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']);
     }
 
     match /users/{userId}/foods/{foodId} {

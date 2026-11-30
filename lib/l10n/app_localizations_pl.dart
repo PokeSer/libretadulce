@@ -927,6 +927,14 @@ class AppLocalizationsPl extends AppLocalizations {
   String get insulinMustBePositive => 'Wartość musi być większa od 0';
 
   @override
+  String insulinOutOfRange(String min, String max) {
+    return 'Wartość poza zakresem ($min–$max)';
+  }
+
+  @override
+  String get insulinFactorSuffixMmol => 'mmol/L na j.';
+
+  @override
   String get insulinGlucoseTargetTitle => 'Docelowa glikemia *';
 
   @override

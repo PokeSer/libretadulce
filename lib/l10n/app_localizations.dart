@@ -1748,6 +1748,18 @@ abstract class AppLocalizations {
   /// **'Debe ser mayor que 0'**
   String get insulinMustBePositive;
 
+  /// No description provided for @insulinOutOfRange.
+  ///
+  /// In es, this message translates to:
+  /// **'Valor fuera de rango ({min}–{max})'**
+  String insulinOutOfRange(String min, String max);
+
+  /// No description provided for @insulinFactorSuffixMmol.
+  ///
+  /// In es, this message translates to:
+  /// **'mmol/L por ud'**
+  String get insulinFactorSuffixMmol;
+
   /// No description provided for @insulinGlucoseTargetTitle.
   ///
   /// In es, this message translates to:

@@ -17,6 +17,21 @@ class InsulinSettings {
   /// mg/dL per mmol/L. Single source of truth for glucose unit conversion.
   static const double mmolConversionFactor = 18.018;
 
+  /// Plausible range for the glucose target, in mg/dL. Values outside it are
+  /// almost certainly a typo or a value entered in the wrong unit.
+  static const double minTargetMgdl = 60;
+  static const double maxTargetMgdl = 250;
+
+  /// Plausible range for the correction factor (ISF), in mg/dL per unit.
+  static const double minFactorMgdl = 5;
+  static const double maxFactorMgdl = 400;
+
+  /// Converts a glucose-denominated value (target or correction factor)
+  /// between units when the user flips the mg/dL ↔ mmol/L switch.
+  /// Both target and ISF scale by the same factor.
+  static double convertGlucoseUnit(double value, {required bool toMmol}) =>
+      toMmol ? value / mmolConversionFactor : value * mmolConversionFactor;
+
   const InsulinSettings({
     required this.ratioBase,
     this.ratioDesayuno,

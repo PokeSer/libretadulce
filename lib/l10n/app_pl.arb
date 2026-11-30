@@ -292,6 +292,8 @@
   "insulinFactorSuffix": "mg/dL na jednostkę",
   "insulinFactorRequired": "Współczynnik korekty jest wymagany",
   "insulinMustBePositive": "Wartość musi być większa od 0",
+  "insulinOutOfRange": "Wartość poza zakresem ({min}–{max})",
+  "insulinFactorSuffixMmol": "mmol/L na j.",
   "insulinGlucoseTargetTitle": "Docelowa glikemia *",
   "insulinGlucoseTargetLabel": "Docelowa glikemia *",
   "insulinGlucoseTargetHint": "Np.: 100",
